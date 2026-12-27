@@ -1,0 +1,33 @@
+.event-card {
+    border: 1px solid #d8dde4;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    background: #fff;
+    box-shadow: 0 0.125rem 0.25rem rgb(0 0 0 / 8%);
+}
+
+.event-card h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+}
+
+.event-card dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0;
+}
+
+.event-card dt {
+    font-weight: 600;
+}
+
+.event-card dd {
+    margin: 0;
+}
+
+.event-card-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+}

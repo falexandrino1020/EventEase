@@ -1,0 +1,107 @@
+@page "/registration/{EventId:int}"
+
+@inject UserSessionService UserSession
+
+<PageTitle>Registration</PageTitle>
+
+@if (Event is null)
+{
+    <h1>Event not found</h1>
+    <p><NavLink href="events">Back to events</NavLink></p>
+}
+else
+{
+    <h1>Register for @Event.Name</h1>
+    <p>@Event.Date.ToString("MMMM d, yyyy") — @Event.Location</p>
+
+    <EditForm Model="RegistrationInput" OnValidSubmit="HandleSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-3">
+            <label class="form-label" for="attendee-name">Name</label>
+            <InputText id="attendee-name" class="form-control" @bind-Value="RegistrationInput.AttendeeName" />
+            <ValidationMessage For="@(() => RegistrationInput.AttendeeName)" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="attendee-email">Email</label>
+            <InputText id="attendee-email" class="form-control" @bind-Value="RegistrationInput.AttendeeEmail" />
+            <ValidationMessage For="@(() => RegistrationInput.AttendeeEmail)" />
+        </div>
+        <button class="btn btn-primary" type="submit">Submit registration</button>
+    </EditForm>
+
+    @if (Submitted)
+    {
+        <p role="status" class="mt-3">Registration submitted for @LastSubmittedName.</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(DuplicateMessage))
+    {
+        <p class="mt-3 text-warning" role="alert">@DuplicateMessage</p>
+    }
+
+    <h2 class="mt-4">Attendees for this event</h2>
+    @if (EventRegistrations.Count == 0)
+    {
+        <p>No attendees registered yet.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var registration in EventRegistrations)
+            {
+                <li>@registration.AttendeeName (@registration.AttendeeEmail)</li>
+            }
+        </ul>
+    }
+
+    <p class="mt-3"><NavLink href="@($"events/{Event.Id}")">Back to event details</NavLink></p>
+    <p><NavLink href="events">Back to events</NavLink></p>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventInfo? Event => EventCatalog.Find(EventId);
+    private RegistrationForm RegistrationInput { get; set; } = new();
+    private IReadOnlyList<RegistrationSummary> EventRegistrations =>
+        UserSession.Registrations.Where(registration => registration.EventId == EventId).ToArray();
+    private bool Submitted { get; set; }
+    private string LastSubmittedName { get; set; } = string.Empty;
+    private string DuplicateMessage { get; set; } = string.Empty;
+
+    private void HandleSubmit()
+    {
+        var submittedEmail = RegistrationInput.AttendeeEmail.Trim();
+        var duplicate = EventRegistrations.Any(registration =>
+            string.Equals(registration.AttendeeEmail, submittedEmail, StringComparison.OrdinalIgnoreCase));
+
+        if (duplicate)
+        {
+            Submitted = false;
+            DuplicateMessage = "This email is already registered for this event.";
+            return;
+        }
+
+        LastSubmittedName = RegistrationInput.AttendeeName.Trim();
+        UserSession.Register(
+            EventId,
+            RegistrationInput.AttendeeName,
+            RegistrationInput.AttendeeEmail);
+        RegistrationInput = new();
+        DuplicateMessage = string.Empty;
+        Submitted = true;
+    }
+
+    private sealed class RegistrationForm
+    {
+        [Required]
+        [StringLength(100, MinimumLength = 2)]
+        public string AttendeeName { get; set; } = string.Empty;
+
+        [Required]
+        [EmailAddress]
+        [StringLength(254)]
+        public string AttendeeEmail { get; set; } = string.Empty;
+    }
+}

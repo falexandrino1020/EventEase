@@ -1,0 +1,82 @@
+<article class="event-card">
+    @if (ValidationErrors.Count == 0)
+    {
+        <h2><NavLink href="@($"events/{EventId}")">@Name</NavLink></h2>
+        <dl>
+            <dt>Date</dt>
+            <dd>@Date.ToString("MMMM d, yyyy")</dd>
+
+            <dt>Location</dt>
+            <dd>@Location</dd>
+        </dl>
+        <div class="event-card-actions">
+            <NavLink href="@($"events/{EventId}")">View details</NavLink>
+            <NavLink href="@($"registration/{EventId}")">Register</NavLink>
+        </div>
+    }
+    else
+    {
+        <h2>Invalid event card</h2>
+        <ul>
+            @foreach (var error in ValidationErrors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    }
+</article>
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public int EventId { get; set; }
+
+    [Parameter]
+    [EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    [Parameter]
+    [EditorRequired]
+    public DateTime Date { get; set; }
+
+    [Parameter]
+    [EditorRequired]
+    public string Location { get; set; } = string.Empty;
+
+    private IReadOnlyList<string> ValidationErrors { get; set; } = [];
+
+    protected override void OnParametersSet()
+    {
+        var errors = new List<string>();
+
+        if (EventId <= 0)
+        {
+            errors.Add("EventId must be a positive number.");
+        }
+
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            errors.Add("Name is required.");
+        }
+        else if (Name.Trim().Length > 100)
+        {
+            errors.Add("Name must be 100 characters or fewer.");
+        }
+
+        if (Date == default || Date.Kind == DateTimeKind.Unspecified && Date == DateTime.MinValue)
+        {
+            errors.Add("Date is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(Location))
+        {
+            errors.Add("Location is required.");
+        }
+        else if (Location.Trim().Length > 200)
+        {
+            errors.Add("Location must be 200 characters or fewer.");
+        }
+
+        ValidationErrors = errors;
+    }
+}

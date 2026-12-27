@@ -1,0 +1,75 @@
+@page "/attendance"
+
+@implements IDisposable
+
+@inject UserSessionService UserSession
+
+<PageTitle>Attendance</PageTitle>
+
+<h1>Attendance Tracker</h1>
+
+@if (UserSession.Registrations.Count == 0)
+{
+    <p>No registrations are available for this session.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Event</th>
+                <th>Attendee</th>
+                <th>Participation</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var registration in UserSession.Registrations)
+            {
+                var eventInfo = EventCatalog.Find(registration.EventId);
+                if (eventInfo is null)
+                {
+                    continue;
+                }
+
+                <tr>
+                    <td>@eventInfo.Name</td>
+                    <td>@registration.AttendeeName</td>
+                    <td>
+                        <input type="checkbox"
+                               checked="@UserSession.IsAttending(registration.EventId, registration.AttendeeEmail)"
+                               @onchange="args => SetAttendance(registration.EventId, registration.AttendeeEmail, args)" />
+                        @(UserSession.IsAttending(registration.EventId, registration.AttendeeEmail) ? "Attending" : "Not marked")
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<p>Attended registrations: @UserSession.AttendedRegistrationCount</p>
+
+@code {
+    protected override void OnInitialized()
+    {
+        UserSession.Changed += HandleSessionChanged;
+    }
+
+    private void HandleSessionChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void SetAttendance(int eventId, string attendeeEmail, ChangeEventArgs args)
+    {
+        var attended = args.Value is bool boolValue
+            ? boolValue
+            : bool.TryParse(args.Value?.ToString(), out var parsed) && parsed;
+
+        UserSession.SetAttendance(eventId, attendeeEmail, attended);
+    }
+
+    public void Dispose()
+    {
+        UserSession.Changed -= HandleSessionChanged;
+    }
+}

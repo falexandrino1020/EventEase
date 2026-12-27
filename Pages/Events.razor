@@ -1,0 +1,17 @@
+@page "/events"
+
+<PageTitle>Events</PageTitle>
+
+<h1>Upcoming events</h1>
+
+<div class="event-list">
+    @foreach (var eventInfo in EventCatalog.Events)
+    {
+        <div @key="eventInfo.Id">
+            <EventCard EventId="@eventInfo.Id"
+                       Name="@eventInfo.Name"
+                       Date="@eventInfo.Date"
+                       Location="@eventInfo.Location" />
+        </div>
+    }
+</div>
